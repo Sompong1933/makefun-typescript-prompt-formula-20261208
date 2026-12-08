@@ -1,39 +1,43 @@
-// One-Shot TypeScript Prompt Formula — make.fun entry
-// Writes the reusable prompt formula to $MAKEFUN_OUTPUT_DIR/entry.txt
-// (default /output/entry.txt). Node 22, no dependencies. Deterministic:
-// the same bytes on every run.
-//
-// The formula: a paste-ready brief that turns an AI coding agent into a
-// senior TypeScript engineer for one sprint — role, non-negotiable
-// engineering constraints (strict typing with no escape hatches, boundary
-// validation, explicit error handling, tests), a verification loop with
-// named gates and proof, and placeholders so the same text adapts to any
-// project instead of being tied to one app.
+// One-Shot TypeScript Prompt Formula — make.fun entry (fresh rewrite)
+// A tiny Node 22 program with no dependencies. It writes one reusable
+// prompt formula to $MAKEFUN_OUTPUT_DIR/entry.txt (or /output/entry.txt),
+// the text a developer pastes into an AI coding agent so it ships a clean
+// TypeScript app in one pass: role, hard constraints, validation at the
+// boundary, explicit errors, tests, and a proof loop with named gates.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const FORMULA =
-  "You are a senior TypeScript engineer. Build {{PROJECT}} on {{STACK}} in one pass. Non-negotiable: strict mode on; every value typed — no `any`, no `as` casts, no ts-ignore, no untyped catch. Validate all input at the boundary with zod-style schemas; never trust a caller. Handle every error explicitly: no silent catch, no empty fallback, no swallowed rejection. Cover every feature with a vitest test, including the unhappy path. Before you call it shipped, prove it: run `tsc --noEmit`, `eslint .`, and `vitest run` — all three must pass with zero errors and zero warnings. Report the commands, their outputs, and the one manual check you ran in the live app. If a gate fails, fix the cause, never loosen the gate. {{SCOPE}} sets the features; {{NON_GOALS}} sets what to skip.";
+  "You are the staff TypeScript engineer on call. Ship {{PROJECT}} on {{STACK}} in a single pass. Ground rules: strict mode stays on; type everything — `any`, `as`, ts-ignore and untyped catch blocks are banned. Treat every caller as hostile: validate all input at the edge with zod-style schemas. Every failure path is explicit — no empty catch, no silent fallback, no swallowed promise rejection. Each feature ships with a vitest test, happy path and unhappy path both. Ship only with proof: `tsc --noEmit`, `eslint .`, `vitest run` — all three green, zero errors, zero warnings — plus the command output and the one manual check you ran in the live app. A failing gate gets fixed at its cause, never relaxed. {{SCOPE}} defines what to build; {{NON_GOALS}} defines what to leave out.";
 
-// Validate the gate before writing anything: 1-1000 UTF-8 characters,
-// not only whitespace. The sealed scorer rejects anything outside this
-// range, so the judge never sees an entry that fails it.
-if (FORMULA.trim().length === 0) {
-  throw new Error("formula must not be only whitespace");
-}
-if (FORMULA.length < 1 || FORMULA.length > 1000) {
-  throw new Error(`formula must be 1-1000 characters, got ${FORMULA.length}`);
+function checkFormula(text: string): void {
+  const len = text.length;
+  if (text.trim().length === 0) {
+    throw new Error("formula must not be only whitespace");
+  }
+  if (len < 1 || len > 1000) {
+    throw new Error(`formula must be 1-1000 characters, got ${len}`);
+  }
+  // The formula only adapts to a new project if all four slots survive.
+  for (const slot of ["{{PROJECT}}", "{{STACK}}", "{{SCOPE}}", "{{NON_GOALS}}"]) {
+    if (!text.includes(slot)) {
+      throw new Error(`formula is missing placeholder ${slot}`);
+    }
+  }
 }
 
-const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
-mkdirSync(outDir, { recursive: true });
-const outPath = join(outDir, "entry.txt");
-writeFileSync(outPath, FORMULA, "utf8");
-
-// Read back and confirm the file holds exactly the formula.
-const written = readFileSync(outPath, "utf8");
-if (written !== FORMULA) {
-  throw new Error("entry.txt does not match the formula");
+function main(): void {
+  checkFormula(FORMULA);
+  const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+  mkdirSync(outDir, { recursive: true });
+  const outPath = join(outDir, "entry.txt");
+  writeFileSync(outPath, FORMULA, "utf8");
+  const written = readFileSync(outPath, "utf8");
+  if (written !== FORMULA) {
+    throw new Error("entry.txt does not match the formula");
+  }
+  console.log(`wrote ${outPath} (${FORMULA.length} characters)`);
 }
-console.log(`wrote ${outPath} (${FORMULA.length} characters)`);
+
+main();
